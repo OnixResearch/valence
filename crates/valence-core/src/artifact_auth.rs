@@ -308,7 +308,7 @@ fn validate_oid(value: &str, field: &str) -> Result<(), Vec<String>> {
 }
 
 fn valid_blake3_hex(value: &str) -> bool {
-    value.len() == BLAKE3_HEX_CHARS && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+    value.len() == BLAKE3_HEX_CHARS && value.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn hashed_ref(profile: &str, domain: &[u8], value: &str) -> ArtifactRef {
@@ -456,5 +456,12 @@ mod tests {
         let decode_report = evaluate_valence_artifact_auth(&input(&decode_failed, crypto));
         assert!(!decode_report.compatibility.case_explained);
         assert!(decode_report.compatibility.blockers.contains(&"unrelated-protocol-and-decode-failures".to_string()));
+    }
+
+    #[test]
+    fn valid_blake3_hex_rejects_uppercase_digests() {
+        assert!(valid_blake3_hex(&"a".repeat(BLAKE3_HEX_CHARS)));
+        assert!(!valid_blake3_hex(&"A".repeat(BLAKE3_HEX_CHARS)));
+        assert!(!valid_blake3_hex(&"C".repeat(BLAKE3_HEX_CHARS)));
     }
 }
